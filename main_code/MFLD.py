@@ -8,7 +8,7 @@ import itertools
 # define the class of parameters FIRE_ROOM
 class FIRE_SOURCE_LOCATION_DICT:
     def __init__(self, FIRE_SOURCE_LOCATION_INFO):
-        if len(FIRE_SOURCE_LOCATION_INFO) == 13:
+        if len(FIRE_SOURCE_LOCATION_INFO) == 15:
             fire_source_location_info=FIRE_SOURCE_LOCATION_INFO
             self.ID=fire_source_location_info[0]
             self.GENERATOR_ID=fire_source_location_info[1]
@@ -23,11 +23,13 @@ class FIRE_SOURCE_LOCATION_DICT:
             self.NUMBER_OF_SAMPLES=fire_source_location_info[10]
             self.SAMPLES=fire_source_location_info[11]
             self.PRODUCT=fire_source_location_info[12]
+            self.REGION_WEIGHTS=fire_source_location_info[13]
+            self.REGION_SAMPLES=fire_source_location_info[14]
         else:
-            raise ValueError(f"FIRE_SOURCE_LOCATION_INFO for ID '{self.ID}' must contain at least 13 elements.")
+            raise ValueError(f"FIRE_SOURCE_LOCATION_INFO for ID '{FIRE_SOURCE_LOCATION_INFO[0]}' must contain 15 elements.")
     
     def to_list(self):
-        return [self.ID, self.GENERATOR_ID, self.FYI, self.XB, self.FIRE_BURNER_SIZE, self.MODIFIED_ROOM_COORDINATES, self.MESH_SIZE, self.RANDOM_SEEDS, self.SHUFFLE_STATES, self.SHUFFLE_RANDOM_SEEDS, self.NUMBER_OF_SAMPLES, self.SAMPLES, self.PRODUCT]
+        return [self.ID, self.GENERATOR_ID, self.FYI, self.XB, self.FIRE_BURNER_SIZE, self.MODIFIED_ROOM_COORDINATES, self.MESH_SIZE, self.RANDOM_SEEDS, self.SHUFFLE_STATES, self.SHUFFLE_RANDOM_SEEDS, self.NUMBER_OF_SAMPLES, self.SAMPLES, self.PRODUCT, self.REGION_WEIGHTS, self.REGION_SAMPLES]
     
     def to_dict(self):
         return  self.__dict__
@@ -45,11 +47,15 @@ class FIRE_SOURCE_LOCATION_DICT:
             room_height = room_size[5] - room_size[4]
         result += (f"ID: {self.ID} \n"
                     f"Generator ID: {self.GENERATOR_ID} \n"
-                    f"FYI: {self.FYI} \n"
-                    f"Room Length: {room_length} m,\n"
-                    f"Room Width: {room_width} m,\n"
-                    f"Room Height: {room_height} m,\n"
-                    f"Burner size: {self.FIRE_BURNER_SIZE} m,\n"
+                    f"FYI: {self.FYI} \n")
+        if room_size != 'N/A' and len(room_size) > 6:
+            result += (f"Regions (XB): {[list(room_size[i:i+6]) for i in range(0, len(room_size), 6)]},\n"
+                        f"Region Weights: {self.REGION_WEIGHTS},\n")
+        else:
+            result += (f"Room Length: {room_length} m,\n"
+                        f"Room Width: {room_width} m,\n"
+                        f"Room Height: {room_height} m,\n")
+        result += (f"Burner size: {self.FIRE_BURNER_SIZE} m,\n"
                     f"Random Seeds: {self.RANDOM_SEEDS}, \n"
                     f"Shuffle State: {self.SHUFFLE_STATES}, \n"
                     f"Shuffle Random Seeds: {self.SHUFFLE_RANDOM_SEEDS}, \n"
@@ -60,7 +66,7 @@ class FIRE_SOURCE_LOCATION_DICT:
 
 
 # input fire source location information
-def INPUT_FIRE_SOURCE_LOCATION_INFO(PRE_PARM_INFO_ID, XB, FIRE_BURNER_SIZE, FYI=None, MESH_SIZE=[None,None,None]):
+def INPUT_FIRE_SOURCE_LOCATION_INFO(PRE_PARM_INFO_ID, XB, FIRE_BURNER_SIZE, FYI=None, MESH_SIZE=[None,None,None], REGION_WEIGHTS=None):
     
     # default_variable
     GENERATOR_ID=[]
@@ -71,10 +77,11 @@ def INPUT_FIRE_SOURCE_LOCATION_INFO(PRE_PARM_INFO_ID, XB, FIRE_BURNER_SIZE, FYI=
     NUMBER_OF_SAMPLES=[]
     SAMPLES=[]
     PRODUCT=None
-    
+    REGION_SAMPLES=[]
+
     # request the format of the input
     if len(XB) == 6 and len(FIRE_BURNER_SIZE) == 3:
-        fire_source_location_info=[PRE_PARM_INFO_ID, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, MODIFIED_ROOM_COORDINATES, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT]
+        fire_source_location_info=[PRE_PARM_INFO_ID, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, MODIFIED_ROOM_COORDINATES, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT, [1.0], REGION_SAMPLES]
         # extract information
         id=fire_source_location_info[0]
         room_coordinates=fire_source_location_info[3]
@@ -113,11 +120,298 @@ def INPUT_FIRE_SOURCE_LOCATION_INFO(PRE_PARM_INFO_ID, XB, FIRE_BURNER_SIZE, FYI=
         sample_generator_pre_info_FSL_X=INPUT_SAMPLE_GENERATOR_INFO(None, GENERATOR_ID=None, PRE_PARM_INFO_ID=id+'_X', MINIMUM=modified_room_coordinates[0], MAXIMUM=modified_room_coordinates[1], VALUE_TYPE=value_type_FSL_X, APPROX_VALUE=approx_value_FSL_X)
         sample_generator_pre_info_FSL_Y=INPUT_SAMPLE_GENERATOR_INFO(None, GENERATOR_ID=None, PRE_PARM_INFO_ID=id+'_Y', MINIMUM=modified_room_coordinates[2], MAXIMUM=modified_room_coordinates[3], VALUE_TYPE=value_type_FSL_Y, APPROX_VALUE=approx_value_FSL_Y)
         sample_generator_pre_info_FSL_Z=INPUT_SAMPLE_GENERATOR_INFO(None, GENERATOR_ID=None, PRE_PARM_INFO_ID=id+'_Z', MINIMUM=modified_room_coordinates[4], MAXIMUM=modified_room_coordinates[5], VALUE_TYPE=value_type_FSL_Z, APPROX_VALUE=approx_value_FSL_Z)
-        
+
+    # several regions: XB lists 6 values per region; the X/Y/Z generators sample a fraction (0-1) of the chosen region
+    elif len(XB) > 6 and len(XB) % 6 == 0 and len(FIRE_BURNER_SIZE) == 3:
+        id=PRE_PARM_INFO_ID
+        regions=[list(XB[i:i+6]) for i in range(0, len(XB), 6)]
+        modified_room_coordinates=[]
+        for number, region in enumerate(regions):
+            modified_region=region.copy()
+            modified_region[1] = region[1]-FIRE_BURNER_SIZE[0] # maximum X direction
+            modified_region[3] = region[3]-FIRE_BURNER_SIZE[1] # maximum Y direction
+            modified_region[5] = region[5]-FIRE_BURNER_SIZE[2] # maximum Z direction
+            if modified_region[1] < modified_region[0] or modified_region[3] < modified_region[2] or modified_region[5] < modified_region[4]:
+                raise ValueError(f"FIRE_BURNER_SIZE for IFSL '{id}' does not fit in region {number+1} (XB={region}).")
+            modified_room_coordinates.extend(modified_region)
+
+        # region weights: floor area of each region unless given by the user
+        if REGION_WEIGHTS is None:
+            region_weights=[(region[1]-region[0])*(region[3]-region[2]) for region in regions]
+        else:
+            region_weights=REGION_WEIGHTS if isinstance(REGION_WEIGHTS, list) else [REGION_WEIGHTS]
+            if len(region_weights) != len(regions):
+                raise ValueError(f"REGION_WEIGHTS for IFSL '{id}' requires {len(regions)} values, one for each region in XB.")
+        if any(weight < 0 for weight in region_weights) or sum(region_weights) <= 0:
+            raise ValueError(f"REGION_WEIGHTS for IFSL '{id}' must be non-negative and not all zero.")
+        region_weights=[weight/sum(region_weights) for weight in region_weights]
+
+        fire_source_location_info=[PRE_PARM_INFO_ID, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, modified_room_coordinates, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT, region_weights, REGION_SAMPLES]
+        fire_source_location={id:fire_source_location_info}
+        # mesh rounding is applied after the fraction is mapped into the region (see MAP_SAMPLES_TO_REGIONS)
+        sample_generator_pre_info_FSL_X=INPUT_SAMPLE_GENERATOR_INFO(None, GENERATOR_ID=None, PRE_PARM_INFO_ID=id+'_X', MINIMUM=0, MAXIMUM=1, VALUE_TYPE='REAL')
+        sample_generator_pre_info_FSL_Y=INPUT_SAMPLE_GENERATOR_INFO(None, GENERATOR_ID=None, PRE_PARM_INFO_ID=id+'_Y', MINIMUM=0, MAXIMUM=1, VALUE_TYPE='REAL')
+        sample_generator_pre_info_FSL_Z=INPUT_SAMPLE_GENERATOR_INFO(None, GENERATOR_ID=None, PRE_PARM_INFO_ID=id+'_Z', MINIMUM=0, MAXIMUM=1, VALUE_TYPE='REAL')
+
     else:
         raise ValueError("The input format of the fire source location information is wrong.")
-    
+
     return fire_source_location, sample_generator_pre_info_FSL_X, sample_generator_pre_info_FSL_Y, sample_generator_pre_info_FSL_Z
+
+
+# multi-region fire: pick a region for each case and map the sampled fractions (0-1) into it
+def MAP_SAMPLES_TO_REGIONS(ID, SAMPLE_GENERATOR, GENERATOR_ID, MODIFIED_ROOM_COORDINATES, REGION_WEIGHTS, MESH_SIZE):
+    regions=np.array(MODIFIED_ROOM_COORDINATES, dtype=float).reshape(-1, 6)
+    number_of_samples=len(SAMPLE_GENERATOR.SAMPLES[GENERATOR_ID[0]])
+    region_random_seed=NEXT_RANDOM_SEED()
+    np.random.seed(region_random_seed)
+    region_samples=np.random.choice(len(regions), size=number_of_samples, p=REGION_WEIGHTS)
+    for axis, generator in enumerate(GENERATOR_ID):
+        fractions=np.asarray(SAMPLE_GENERATOR.SAMPLES[generator], dtype=float)
+        if len(fractions) != number_of_samples:
+            raise ValueError(f"GENERATOR_ID for GFSL ID = '{ID}' must give the same number of samples on X, Y and Z.")
+        if np.any(fractions < 0) or np.any(fractions > 1):
+            raise ValueError(f"GFSL ID = '{ID}' has several regions, so generator '{generator}' must sample a fraction between 0 and 1 of the region (e.g. CONSTANT=0 is the region's lower edge).")
+        SAMPLE_GENERATOR.SAMPLES[generator]=REGION_COORDINATES(fractions, region_samples, regions, axis, MESH_SIZE)
+
+    return region_samples, region_random_seed
+
+
+# a fraction (0-1) of the chosen region -> coordinate, rounded to the mesh size (default 0.01)
+def REGION_COORDINATES(FRACTIONS, REGION_SAMPLES, REGIONS, AXIS, MESH_SIZE):
+    lower=REGIONS[REGION_SAMPLES, 2*AXIS]
+    upper=REGIONS[REGION_SAMPLES, 2*AXIS+1]
+    approx_value=MESH_SIZE[AXIS] if MESH_SIZE[AXIS] is not None else 0.01
+    return APPROX(lower+np.asarray(FRACTIONS, dtype=float)*(upper-lower), approx_value, None)
+
+
+# fixed obstacles: the &OBST lines of the FDS code whose XB FD-Gen does not change (MOVED_IDS: fire burners,
+# random obstructions and &GOTH lines that change XB). Returns one row (x0,x1,y0,y1,z0,z1) per obstruction.
+def COLLECT_FIXED_OBSTACLES(FDS_LINES, MOVED_IDS):
+    obstacles=[]
+    number_of_skipped=0
+    for function_name, args in FDS_LINES:
+        if function_name != 'OBST' or args.get('ID') in MOVED_IDS:
+            continue
+        xb=args.get('XB')
+        if 'MULT_ID' in args or not isinstance(xb, list) or len(xb) != 6:
+            number_of_skipped+=1
+            continue
+        xb=np.array(xb, dtype=float)
+        obstacles.append([min(xb[0],xb[1]), max(xb[0],xb[1]), min(xb[2],xb[3]), max(xb[2],xb[3]), min(xb[4],xb[5]), max(xb[4],xb[5])])
+    if number_of_skipped > 0:
+        print(f"==> Note: {number_of_skipped} &OBST line(s) without a plain 6-value XB (or with MULT_ID) are not checked as obstacles for the fire sources.")
+    return np.array(obstacles, dtype=float).reshape(-1, 6)
+
+
+# which burners (rows of POSITIONS, shape (n,3): lower corner x,y,z) overlap any of the boxes (rows x0,x1,y0,y1,z0,z1);
+# burners that only touch a box at a face do not overlap
+def OVERLAPS_BOXES(POSITIONS, BURNER_SIZE, BOXES):
+    if len(BOXES) == 0:
+        return np.zeros(len(POSITIONS), dtype=bool)
+    low=np.asarray(POSITIONS, dtype=float)[:, None, :]
+    high=low+np.asarray(BURNER_SIZE, dtype=float)
+    overlap=(low < BOXES[None, :, 1::2]-1e-9) & (BOXES[None, :, 0::2] < high-1e-9)
+    return overlap.all(axis=2).any(axis=1)
+
+
+# Drawing burner positions again. Used when a sampled position is blocked in every case (by a fixed obstacle, or by
+# another fire / random obstruction in every case it could move to). New positions come from the same distributions
+# (and region weights) as the original ones; the seed is recorded in the fire's RANDOM_SEEDS.
+def START_REDRAW(FIRE, SAMPLE_GENERATOR, REASON):
+    generators=list(SAMPLE_GENERATOR.SAMPLES.keys())
+    if FIRE.PRODUCT is True:
+        raise ValueError(f"Fire source '{FIRE.ID}' {REASON}. With PRODUCT=True its positions cannot be drawn again: "
+                         f"give it more room (keep its XB region clear of obstructions and other fires), or set PRODUCT=False.")
+    for generator in generators:
+        if SAMPLE_GENERATOR.DISTRIBUTION_TYPE[generator] == 'USER_DEFINE':
+            raise ValueError(f"Fire source '{FIRE.ID}' {REASON}, and its USER_DEFINE generator '{generator}' cannot be drawn again. "
+                             f"Give it more room (keep its XB region clear of obstructions and other fires).")
+    # float copies, shared by the fire and its generator so that both stay the same
+    for axis, generator in enumerate(generators):
+        FIRE.SAMPLES[axis]=np.array(FIRE.SAMPLES[axis], dtype=float)
+        SAMPLE_GENERATOR.SAMPLES[generator]=FIRE.SAMPLES[axis]
+    redraw_random_seed=NEXT_RANDOM_SEED()
+    FIRE.RANDOM_SEEDS.append(redraw_random_seed)
+    np.random.seed(redraw_random_seed)
+
+
+# NUMBER new burner positions (rows x,y,z) and, for a multi-region fire, the region of each (else None)
+def DRAW_POSITIONS(FIRE, SAMPLE_GENERATOR, NUMBER):
+    candidates=[]
+    for generator in SAMPLE_GENERATOR.SAMPLES.keys():
+        values=distribution_functions[SAMPLE_GENERATOR.DISTRIBUTION_TYPE[generator]](
+            SAMPLE_GENERATOR.CONSTANT[generator], SAMPLE_GENERATOR.MINIMUM[generator], SAMPLE_GENERATOR.PEAK[generator],
+            SAMPLE_GENERATOR.MAXIMUM[generator], SAMPLE_GENERATOR.MEAN[generator], SAMPLE_GENERATOR.STDEV[generator],
+            SAMPLE_GENERATOR.INCREASE[generator], np.array([]), NUMBER)
+        values=value_type_functions[SAMPLE_GENERATOR.VALUE_TYPE[generator]](values, SAMPLE_GENERATOR.APPROX_VALUE[generator], SAMPLE_GENERATOR.LOGICAL_VALUE[generator])
+        candidates.append(np.random.choice(np.asarray(values, dtype=float), size=NUMBER))
+    candidate_regions=None
+    if len(FIRE.REGION_WEIGHTS) > 1:
+        regions=np.array(FIRE.MODIFIED_ROOM_COORDINATES, dtype=float).reshape(-1, 6)
+        candidate_regions=np.random.choice(len(regions), size=NUMBER, p=FIRE.REGION_WEIGHTS)
+        candidates=[REGION_COORDINATES(candidates[axis], candidate_regions, regions, axis, FIRE.MESH_SIZE) for axis in range(3)]
+    return np.array(candidates, dtype=float).T, candidate_regions
+
+
+# give each case in CASES a new position; BOXES_OF_CASE(case) gives the boxes (rows x0,x1,y0,y1,z0,z1) it must stay clear of
+def REDRAW_POSITIONS(FIRE, SAMPLE_GENERATOR, CASES, BOXES_OF_CASE):
+    remaining=list(CASES)
+    for attempt in range(100):
+        candidates, candidate_regions=DRAW_POSITIONS(FIRE, SAMPLE_GENERATOR, max(200, 20*len(remaining)))
+        used=np.zeros(len(candidates), dtype=bool)
+        still_remaining=[]
+        for case in remaining:
+            clear=np.flatnonzero(~used & ~OVERLAPS_BOXES(candidates, FIRE.FIRE_BURNER_SIZE, BOXES_OF_CASE(case)))
+            if len(clear) == 0:
+                still_remaining.append(case)
+                continue
+            candidate=clear[0]
+            used[candidate]=True
+            for axis in range(3):
+                FIRE.SAMPLES[axis][case]=candidates[candidate, axis]
+            if candidate_regions is not None:
+                FIRE.REGION_SAMPLES[case]=candidate_regions[candidate]
+        remaining=still_remaining
+        if not remaining:
+            return
+    raise ValueError(f"Fire source '{FIRE.ID}': no clear position was found in case {remaining[0]}. Almost all of its XB region is taken by "
+                     f"obstructions or other fire sources. Give it more room (larger or separate XB regions), or use smaller burners.")
+
+
+# a burner position that overlaps a fixed obstacle is blocked in every case, so swapping cases cannot help: draw it again
+def AVOID_FIXED_OBSTACLES(FIRE, SAMPLE_GENERATOR, OBSTACLES, NUMBER_OF_CASES):
+    if FIRE.FIRE_BURNER_SIZE == 'N/A' or len(OBSTACLES) == 0:
+        return 0
+    positions=np.array([np.asarray(FIRE.SAMPLES[axis][:NUMBER_OF_CASES], dtype=float) for axis in range(3)]).T
+    blocked=list(np.flatnonzero(OVERLAPS_BOXES(positions, FIRE.FIRE_BURNER_SIZE, OBSTACLES)))
+    if not blocked:
+        return 0
+    START_REDRAW(FIRE, SAMPLE_GENERATOR, f"overlaps a fixed obstruction in {len(blocked)} case(s)")
+    REDRAW_POSITIONS(FIRE, SAMPLE_GENERATOR, blocked, lambda case: OBSTACLES)
+    print(f"==> Fire source '{FIRE.ID}': {len(blocked)} burner position(s) overlapped a fixed obstruction and were drawn again.")
+    return len(blocked)
+
+
+# &GHRC FSL_ID='fire A': the HRR curve takes its burner area (length x width of the top face) from that fire,
+# so the total HRR written to FDS (HRRPUA x burner area) matches the sampled max HRR.
+def BURNER_AREA_FROM_FSL(HRC_ID, FSL_ID, FIRE_SOURCE_LOCATIONS, FIRE_BURNER_AREA=None):
+    if isinstance(FSL_ID, list):
+        if len(FSL_ID) != 1:
+            raise ValueError(f"FSL_ID for GHRC ID = '{HRC_ID}' MUST name one fire. Fires with their own burner size need their own &SURF and &GHRC.")
+        FSL_ID=FSL_ID[0]
+    matches=[fire for fire in FIRE_SOURCE_LOCATIONS if fire.ID == FSL_ID]
+    if not matches:
+        raise ValueError(f"FSL_ID = '{FSL_ID}' for GHRC ID = '{HRC_ID}' has no matching &GFSL ID.")
+    burner_size=matches[0].FIRE_BURNER_SIZE
+    if burner_size == 'N/A':
+        raise ValueError(f"FSL_ID = '{FSL_ID}' for GHRC ID = '{HRC_ID}' has no FIRE_BURNER_SIZE.")
+    area=round(float(burner_size[0])*float(burner_size[1]), 10)
+    if FIRE_BURNER_AREA is not None and abs(float(FIRE_BURNER_AREA)-area) > 1e-9:
+        raise ValueError(f"GHRC ID = '{HRC_ID}': FIRE_BURNER_AREA = {FIRE_BURNER_AREA} does not match the burner of '{FSL_ID}' "
+                         f"({burner_size[0]} x {burner_size[1]} = {area} m2). Remove FIRE_BURNER_AREA, or remove FSL_ID.")
+    print(f"==> Burner area taken from fire '{FSL_ID}': {burner_size[0]} x {burner_size[1]} = {area} m2.")
+    return area
+
+
+# keep fire burners from overlapping each other (and random obstructions) in the same case: the positions sampled
+# for a fire are re-assigned among the cases (a matching problem), so each fire keeps the positions sampled for it.
+# Cases that already fit keep their position; only overlapping cases are moved, through a chain of moves if needed.
+# A position that fits no free case is drawn again (only when SAMPLE_GENERATORS is given; otherwise it is an error).
+# CASE_OBSTACLES: obstructions that change from case to case (random obstructions), one array (cases x 6) each.
+# SAMPLE_GENERATORS: the sample generator of each fire, in the order of FIRE_SOURCE_LOCATIONS.
+# FIXED_OBSTACLES: boxes (rows x0,x1,y0,y1,z0,z1) that a position drawn again must also stay clear of.
+def SEPARATE_FIRE_SOURCES(FIRE_SOURCE_LOCATIONS, NUMBER_OF_CASES, CASE_OBSTACLES=(), SAMPLE_GENERATORS=None, FIXED_OBSTACLES=None):
+    if SAMPLE_GENERATORS is None:
+        SAMPLE_GENERATORS=[None]*len(FIRE_SOURCE_LOCATIONS)
+    if FIXED_OBSTACLES is None:
+        FIXED_OBSTACLES=np.zeros((0, 6))
+    fires=[(fire, generator) for fire, generator in zip(FIRE_SOURCE_LOCATIONS, SAMPLE_GENERATORS) if fire.FIRE_BURNER_SIZE != 'N/A']
+    number_of_moved_cases=0
+    number_of_redrawn_cases=0
+    for number, (fire, sample_generator) in enumerate(fires):
+        earlier_fires=[earlier_fire for earlier_fire, _ in fires[:number]]
+        # fit[position, case]: this fire's burner at its sampled position 'position' is clear of the earlier fires and
+        # the random obstructions in 'case' (burners that only touch at a face do not overlap)
+        fit=np.ones((NUMBER_OF_CASES, NUMBER_OF_CASES), dtype=bool)
+        for earlier_fire in earlier_fires:
+            overlap=np.ones((NUMBER_OF_CASES, NUMBER_OF_CASES), dtype=bool)
+            for axis in range(3):
+                low=np.asarray(fire.SAMPLES[axis][:NUMBER_OF_CASES], dtype=float)[:, None]
+                earlier_low=np.asarray(earlier_fire.SAMPLES[axis][:NUMBER_OF_CASES], dtype=float)[None, :]
+                overlap&=(low < earlier_low+earlier_fire.FIRE_BURNER_SIZE[axis]-1e-9) & (earlier_low < low+fire.FIRE_BURNER_SIZE[axis]-1e-9)
+            fit&=~overlap
+        for obstacle in CASE_OBSTACLES:
+            overlap=np.ones((NUMBER_OF_CASES, NUMBER_OF_CASES), dtype=bool)
+            for axis in range(3):
+                low=np.asarray(fire.SAMPLES[axis][:NUMBER_OF_CASES], dtype=float)[:, None]
+                overlap&=(low < obstacle[None, :NUMBER_OF_CASES, 2*axis+1]-1e-9) & (obstacle[None, :NUMBER_OF_CASES, 2*axis] < low+fire.FIRE_BURNER_SIZE[axis]-1e-9)
+            fit&=~overlap
+        # start with every case on its own position, then free the positions of overlapping cases
+        position_of_case=[case if fit[case, case] else None for case in range(NUMBER_OF_CASES)]
+        case_of_position=list(position_of_case)
+        # give each overlapping case a free position along an augmenting path (breadth-first search)
+        unmatched_cases=[]
+        for start_case in [case for case in range(NUMBER_OF_CASES) if position_of_case[case] is None]:
+            reached_from={}
+            queue=[start_case]
+            free_position=None
+            while queue and free_position is None:
+                case=queue.pop(0)
+                for position in np.flatnonzero(fit[:, case]):
+                    if position in reached_from:
+                        continue
+                    reached_from[position]=case
+                    if case_of_position[position] is None:
+                        free_position=position
+                        break
+                    queue.append(case_of_position[position])
+            if free_position is None:
+                if sample_generator is None:
+                    raise ValueError(f"Fire source '{fire.ID}' overlaps another fire source or a random obstruction in case {start_case}, and its "
+                                     f"sampled positions cannot be re-assigned among the cases so that nothing overlaps. Give the fires more room "
+                                     f"(larger or separate XB regions) or reduce NUMBER_OF_CASES.")
+                unmatched_cases.append(start_case)
+                continue
+            # shift the positions along the path
+            position=free_position
+            while position is not None:
+                case=reached_from[position]
+                previous_position=position_of_case[case]
+                position_of_case[case]=position
+                case_of_position[position]=case
+                position=previous_position
+        # the positions left over go to the unmatched cases for now; those cases get a new position below
+        left_over_positions=[position for position in range(NUMBER_OF_CASES) if case_of_position[position] is None]
+        for case, position in zip(unmatched_cases, left_over_positions):
+            position_of_case[case]=position
+
+        if position_of_case != list(range(NUMBER_OF_CASES)):
+            for axis in range(3):
+                fire.SAMPLES[axis][:NUMBER_OF_CASES]=np.array(fire.SAMPLES[axis][:NUMBER_OF_CASES])[position_of_case]
+            if len(fire.REGION_SAMPLES) > 0:
+                fire.REGION_SAMPLES[:NUMBER_OF_CASES]=np.array(fire.REGION_SAMPLES[:NUMBER_OF_CASES])[position_of_case]
+            number_of_moved_cases+=sum(1 for case in range(NUMBER_OF_CASES) if position_of_case[case] != case and case not in unmatched_cases)
+
+        if unmatched_cases:
+            def boxes_of_case(case, earlier_fires=earlier_fires):
+                boxes=[FIXED_OBSTACLES]
+                for earlier_fire in earlier_fires:
+                    low=np.array([float(earlier_fire.SAMPLES[axis][case]) for axis in range(3)])
+                    high=low+np.asarray(earlier_fire.FIRE_BURNER_SIZE, dtype=float)
+                    boxes.append(np.array([[low[0], high[0], low[1], high[1], low[2], high[2]]]))
+                for obstacle in CASE_OBSTACLES:
+                    boxes.append(obstacle[case:case+1])
+                return np.concatenate(boxes)
+            START_REDRAW(fire, sample_generator, f"overlaps another fire source or a random obstruction in {len(unmatched_cases)} case(s) that no swap can fix")
+            REDRAW_POSITIONS(fire, sample_generator, unmatched_cases, boxes_of_case)
+            number_of_redrawn_cases+=len(unmatched_cases)
+            print(f"==> Fire source '{fire.ID}': {len(unmatched_cases)} burner position(s) did not fit in any case and were drawn again.")
+
+    if number_of_moved_cases > 0:
+        print(f"==> Fire sources: {number_of_moved_cases} burner position(s) moved to another case so that no burners overlap each other or a random obstruction.\n")
+
+    return
 
 
 def GENERATING_FIRE_SOURCE_LOCATION_SAMPLES(ID, GENERATOR_ID, PARAMETER_PRE_OUTPUTS_INFO, PARAMETER_SAMPLE_GENERATOR_INFO, PRE_PARM_INFO_ID=None, PRODUCT=False, FYI=None):
@@ -170,16 +464,22 @@ def GENERATING_FIRE_SOURCE_LOCATION_SAMPLES(ID, GENERATOR_ID, PARAMETER_PRE_OUTP
         FIRE_BURNER_SIZE=parameter[para_info_id][4]
         MODIFIED_ROOM_COORDINATES=parameter[para_info_id][5]
         MESH_SIZE=parameter[para_info_id][6]
+        REGION_WEIGHTS=parameter[para_info_id][13]
         RANDOM_SEEDS=[]
         SHUFFLE_STATES=[]
         SHUFFLE_RANDOM_SEEDS=[]
         NUMBER_OF_SAMPLES=[]
         SAMPLES=[]
-            
-        fire_source_location_info_dic=[id, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, MODIFIED_ROOM_COORDINATES, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT]
+        REGION_SAMPLES=[]
+        if len(REGION_WEIGHTS) > 1:
+            REGION_SAMPLES, region_random_seed = MAP_SAMPLES_TO_REGIONS(id, sample_generator, generator_id, MODIFIED_ROOM_COORDINATES, REGION_WEIGHTS, MESH_SIZE)
+
+        fire_source_location_info_dic=[id, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, MODIFIED_ROOM_COORDINATES, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT, REGION_WEIGHTS, REGION_SAMPLES]
         parameter = FIRE_SOURCE_LOCATION_DICT(fire_source_location_info_dic)
         SAVE_SAMPLING_SAMPLES(parameter, sample_generator)
-    
+        if len(REGION_WEIGHTS) > 1:
+            parameter.RANDOM_SEEDS.append(region_random_seed)
+
     else:
         # Write the parameter dictionary
         GENERATOR_ID=[]
@@ -192,8 +492,8 @@ def GENERATING_FIRE_SOURCE_LOCATION_SAMPLES(ID, GENERATOR_ID, PARAMETER_PRE_OUTP
         SHUFFLE_RANDOM_SEEDS=[]
         NUMBER_OF_SAMPLES=[]
         SAMPLES=[]
-            
-        fire_source_location_info_dic=[id, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, MODIFIED_ROOM_COORDINATES, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT]
+
+        fire_source_location_info_dic=[id, GENERATOR_ID, FYI, XB, FIRE_BURNER_SIZE, MODIFIED_ROOM_COORDINATES, MESH_SIZE, RANDOM_SEEDS, SHUFFLE_STATES, SHUFFLE_RANDOM_SEEDS, NUMBER_OF_SAMPLES, SAMPLES, PRODUCT, [1.0], []]
         parameter = FIRE_SOURCE_LOCATION_DICT(fire_source_location_info_dic)
         SAVE_SAMPLING_SAMPLES(parameter, sample_generator)
             

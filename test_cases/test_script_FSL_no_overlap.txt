@@ -1,0 +1,33 @@
+
+# basic information
+&MAIN PROJECT_NAME='test_script_FSL_no_overlap', NUMBER_OF_CASES=20, SEEDS=1/
+&PFSL FSL_ID='fire A','fire B','fire C'/
+
+===========================================================
+============ SEVERAL FIRE SOURCES IN ONE ROOM =============
+# FD-Gen code
+# Three fires are sampled in the same room. FD-Gen keeps their burners from overlapping in any case:
+# a fire that lands on an earlier fire swaps its position with the same fire in another case.
+&IFSL PRE_PARM_INFO_ID='PRE_A', XB=0.0,6.0,0.0,4.0,0,3, FIRE_BURNER_SIZE=1.5,1.5,0.2, MESH_SIZE=0.1,0.1,0.1/
+&MRND GENERATOR_ID='A_X', PRE_PARM_INFO_ID='PRE_A_X', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='A_Y', PRE_PARM_INFO_ID='PRE_A_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='A_Z', PRE_PARM_INFO_ID='PRE_A_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire A', PRE_PARM_INFO_ID='PRE_A', GENERATOR_ID='A_X','A_Y','A_Z'/
+
+&IFSL PRE_PARM_INFO_ID='PRE_B', XB=0.0,6.0,0.0,4.0,0,3, FIRE_BURNER_SIZE=1.5,1.5,0.2, MESH_SIZE=0.1,0.1,0.1/
+&MRND GENERATOR_ID='B_X', PRE_PARM_INFO_ID='PRE_B_X', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='B_Y', PRE_PARM_INFO_ID='PRE_B_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='B_Z', PRE_PARM_INFO_ID='PRE_B_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire B', PRE_PARM_INFO_ID='PRE_B', GENERATOR_ID='B_X','B_Y','B_Z'/
+
+&IFSL PRE_PARM_INFO_ID='PRE_C', XB=0.0,6.0,0.0,4.0,0,3, FIRE_BURNER_SIZE=1.0,1.0,0.2, MESH_SIZE=0.1,0.1,0.1/
+&MRND GENERATOR_ID='C_X', PRE_PARM_INFO_ID='PRE_C_X', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='C_Y', PRE_PARM_INFO_ID='PRE_C_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='C_Z', PRE_PARM_INFO_ID='PRE_C_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire C', PRE_PARM_INFO_ID='PRE_C', GENERATOR_ID='C_X','C_Y','C_Z'/
+===========================================================
+# FDS code
+&OBST ID='fire A', XB=0.0,1.5,0.0,1.5,0.0,0.2, SURF_IDS='CURVE','INERT','INERT'/
+&OBST ID='fire B', XB=2.0,3.5,0.0,1.5,0.0,0.2, SURF_IDS='CURVE','INERT','INERT'/
+&OBST ID='fire C', XB=4.0,5.0,0.0,1.0,0.0,0.2, SURF_IDS='CURVE','INERT','INERT'/
+===========================================================

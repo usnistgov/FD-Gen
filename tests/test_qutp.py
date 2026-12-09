@@ -15,8 +15,8 @@ def test_long_arrays_not_truncated():
 
 
 class FakeHRC:
-    def __init__(self, ID, times, hrrs):
-        self.ID, self.TIME_SLICE_SAMPLES, self.HRR_SAMPLES = ID, times, hrrs
+    def __init__(self, ID, times, hrrs, area=1):
+        self.ID, self.TIME_SLICE_SAMPLES, self.HRR_SAMPLES, self.FIRE_BURNER_AREA = ID, times, hrrs, area
 
 
 def test_hrr_curves_written_to_csv_in_full(tmp_path):
@@ -41,3 +41,11 @@ def test_nested_lists_and_scalars():
     assert QUTP.format_cell([[0, 1.5], [np.float64(2.0), 3]]) == '[[0, 1.5], [2.0, 3]]'
     assert QUTP.format_cell(np.float64(1369.37)) == np.float64(1369.37)   # plain numbers stay numeric cells
     assert QUTP.format_cell('CURVE') == 'CURVE'
+
+
+def test_hrr_curves_csv_gives_total_hrr_of_the_burner(tmp_path):
+    # HRR_SAMPLES are per unit area; a 0.5 x 0.5 burner with HRRPUA 1200 releases 300 kW
+    curve = FakeHRC('CURVE', [np.array([0.0, 1.0])], [np.array([0.0, 1200.0])], area=0.25)
+    QUTP.PRINT_HRR_CURVES_CSV(1, {'HRC': [curve]}, str(tmp_path), 'hrr_curves.csv')
+    lines = (tmp_path / 'hrr_curves.csv').read_text().splitlines()
+    assert lines[2] == 'CURVE,0,1.0,300.0'
