@@ -80,7 +80,7 @@
 
 
 # entire process
-&GHRC ID='BURNER', FIRE_TIME_DURATION_GENERATOR_ID='FTD1','FTD2', MAX_HRR_GENERATOR_ID='MAX_HRR1','MAX_HRR2', FIRE_PATTERN=1,2,0,2, END_TIME=2000, TIME_FREQUENCY=20, PRODUCT=True/
+&GHRC ID='BURNER', FSL_ID='tunnel_fire', FIRE_TIME_DURATION_GENERATOR_ID='FTD1','FTD2', MAX_HRR_GENERATOR_ID='MAX_HRR1','MAX_HRR2', FIRE_PATTERN=1,2,0,2, END_TIME=2000, TIME_FREQUENCY=20, PRODUCT=True/
 ===========================================================
 &SURF ID='BURNER', HRRPUA=3930, RAMP_Q='BURNER_fireramp', COLOR='ORANGE' /
 ===========================================================

@@ -64,7 +64,7 @@
 # generate the curve
 &GFTD ID='FTD', PRE_PARM_INFO_ID='FTD', GENERATOR_ID='FG1','FG2','FG3','FG4'/
 &GMHR ID='MAX_HRR', PRE_PARM_INFO_ID='MAX_HRR', GENERATOR_ID='incipient','peak','decay'/
-&GHRC ID='fire', FIRE_TIME_DURATION_GENERATOR_ID='FTD', MAX_HRR_GENERATOR_ID='MAX_HRR', TIME_FREQUENCY=1, END_TIME=180, FIRE_PATTERN=1,2,0,2/
+&GHRC ID='fire', FSL_ID='fire source', FIRE_TIME_DURATION_GENERATOR_ID='FTD', MAX_HRR_GENERATOR_ID='MAX_HRR', TIME_FREQUENCY=1, END_TIME=180, FIRE_PATTERN=1,2,0,2/
 ===========================================================
 &SURF ID='fire', HRRPUA=436, RAMP_Q='fireramp', COLOR='RED' /
 ===========================================================

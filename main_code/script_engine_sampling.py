@@ -230,6 +230,8 @@ def execute_script(script):
             print(f"========================================")
             print(f"== Parameter (fire HRR curve) - {args['ID']} ==")
             print(f"==> Generating samples...")
+            if 'FSL_ID' in args:
+                args['FIRE_BURNER_AREA'] = MFLD.BURNER_AREA_FROM_FSL(args['ID'], args.pop('FSL_ID'), parameter_outputs['FSL'], args.get('FIRE_BURNER_AREA'))
             HRR_curve = namespace_MFIR[function_name](PARAMETER_OUTPUTS=[parameter_outputs['FTD'], parameter_outputs['MHR']], **args)
             parameter_outputs['HRC'].append(HRR_curve) 
             print('==> Data samples generated Successfully.')
@@ -273,7 +275,10 @@ def execute_script(script):
                     generator_for_product.SAMPLES[feature] = np.array([generator_for_product.SAMPLES[feature][i] for i in generator_product_samples_index])
                     generator_for_product.SAMPLES[feature] = generator_for_product.SAMPLES[feature][:global_number_of_samples]
                     generator_for_product.NUMBER_OF_SAMPLES[feature]=len(PRODUCT_sample_combinations)
-            
+                # keep the region chosen for a multi-region fire in step with its coordinates
+                if len(getattr(generator_for_product, 'REGION_SAMPLES', [])) > 0:
+                    generator_for_product.REGION_SAMPLES = np.array([generator_for_product.REGION_SAMPLES[PRODUCT_sample_combinations[sample_num][num]] for sample_num in range(len(PRODUCT_sample_combinations))])[:global_number_of_samples]
+
             for num, generator_for_product in enumerate(parameter_generator_for_product_HRC):
                 generator_product_samples_index=[]
                 for sample_num in range(len(PRODUCT_sample_combinations)):
@@ -315,6 +320,27 @@ def execute_script(script):
                 for parameter_item in parameters_value:
                     if parameter_item.NUMBER_OF_SAMPLES<global_number_of_samples:
                         raise ValueError(f"Parameter samples less than global NUMBER_OF_CASES.")
-        
-      
+
+    # keep fire burners from overlapping each other in the same case
+    # keep fire burners clear of obstructions and of each other
+    moved_ids={fire.ID for fire in parameter_outputs['FSL']}
+    moved_ids|={obstruction.ID for obstruction in parameter_outputs['RXB'] if obstruction.NAMELIST == 'OBST'}
+    moved_ids|={other.ID for other in parameter_outputs['OTH'] if other.NAMELIST == 'OBST' and other.ARG_NAME == 'XB'}
+    fds_lines=[PS.parse_script_lines(line) for line in valid_lines]
+    fixed_obstacles=np.zeros((0, 6))
+    if any(fire.FIRE_BURNER_SIZE != 'N/A' for fire in parameter_outputs['FSL']):
+        fixed_obstacles=MFLD.COLLECT_FIXED_OBSTACLES(fds_lines, moved_ids)
+        for fire, sample_generator in zip(parameter_outputs['FSL'], parameter_sample_generator_outputs['FSL']):
+            MFLD.AVOID_FIXED_OBSTACLES(fire, sample_generator, fixed_obstacles, global_number_of_samples)
+    random_obstructions=[]
+    for obstruction in parameter_outputs['RXB']:
+        if obstruction.NAMELIST == 'OBST':
+            start=np.asarray(obstruction.INITIAL_POINT, dtype=float)
+            end=start+np.array([np.asarray(obstruction.SAMPLES[axis][:global_number_of_samples], dtype=float) for axis in range(3)]).T
+            random_obstructions.append(np.stack([np.minimum(start[0], end[:, 0]), np.maximum(start[0], end[:, 0]),
+                                                 np.minimum(start[1], end[:, 1]), np.maximum(start[1], end[:, 1]),
+                                                 np.minimum(start[2], end[:, 2]), np.maximum(start[2], end[:, 2])], axis=1))
+    MFLD.SEPARATE_FIRE_SOURCES(parameter_outputs['FSL'], global_number_of_samples, CASE_OBSTACLES=random_obstructions,
+                               SAMPLE_GENERATORS=parameter_sample_generator_outputs['FSL'], FIXED_OBSTACLES=fixed_obstacles)
+
     return parameter_outputs, parameter_sample_generator_outputs

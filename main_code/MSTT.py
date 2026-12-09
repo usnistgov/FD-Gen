@@ -22,13 +22,16 @@ def PLOT_FIRE_SOURCE_LOCATIONS(FSL_ID, PARAMETERS_OUTPUT, SKIP_CASE=1):
             if parameter.ID == id:
                 # general
                 skip_case=SKIP_CASE
-                # fire room coordinates
-                xL=parameter.XB[0]
-                xH=parameter.XB[1]
-                yL=parameter.XB[2]
-                yH=parameter.XB[3]
-                zL=parameter.XB[4]
-                zH=parameter.XB[5]
+                # fire room coordinates (bounding box of all regions for a multi-region fire)
+                regions=[parameter.XB[i:i+6] for i in range(0, len(parameter.XB), 6)]
+                xL=min(region[0] for region in regions)
+                xH=max(region[1] for region in regions)
+                yL=min(region[2] for region in regions)
+                yH=max(region[3] for region in regions)
+                zL=min(region[4] for region in regions)
+                zH=max(region[5] for region in regions)
+                # outline each region with a dashed box when there are several
+                outlined_regions=regions if len(regions) > 1 else []
                 # burner size
                 fire_burner_L=parameter.FIRE_BURNER_SIZE[0]
                 fire_burner_W=parameter.FIRE_BURNER_SIZE[1]
@@ -65,6 +68,8 @@ def PLOT_FIRE_SOURCE_LOCATIONS(FSL_ID, PARAMETERS_OUTPUT, SKIP_CASE=1):
                 ax1.set_xticklabels(ax1.get_xticks(), fontsize=15)
                 ax1.set_yticklabels(ax1.get_yticks(), fontsize=15)
                 ax1.grid(True, which='both')
+                for region in outlined_regions:
+                    ax1.add_patch(plt.Rectangle((region[0], region[4]), region[1]-region[0], region[5]-region[4], fill=False, edgecolor='black', linestyle='--', linewidth=1.5))
                 # draw the fire source locations
                 for index in range(0, number_of_samples, skip_case):
                     corners = [(fire_source_location_x[index],fire_source_location_z[index]),
@@ -97,6 +102,8 @@ def PLOT_FIRE_SOURCE_LOCATIONS(FSL_ID, PARAMETERS_OUTPUT, SKIP_CASE=1):
                 ax2.set_xticklabels(ax2.get_xticks(), fontsize=15)
                 ax2.set_yticklabels(ax2.get_yticks(), fontsize=15)
                 ax2.grid(True, which='both')
+                for region in outlined_regions:
+                    ax2.add_patch(plt.Rectangle((region[2], region[4]), region[3]-region[2], region[5]-region[4], fill=False, edgecolor='black', linestyle='--', linewidth=1.5))
                 # draw the fire source locations
                 for index in range(0, number_of_samples, skip_case):
                     corners = [(fire_source_location_y[index],fire_source_location_z[index]),
@@ -129,6 +136,8 @@ def PLOT_FIRE_SOURCE_LOCATIONS(FSL_ID, PARAMETERS_OUTPUT, SKIP_CASE=1):
                 ax3.set_xticklabels(ax3.get_xticks(), fontsize=15)
                 ax3.set_yticklabels(ax3.get_yticks(), fontsize=15)
                 ax3.grid(True, which='both')
+                for region in outlined_regions:
+                    ax3.add_patch(plt.Rectangle((region[0], region[2]), region[1]-region[0], region[3]-region[2], fill=False, edgecolor='black', linestyle='--', linewidth=1.5))
                 # draw the fire source locations
                 for index in range(0, number_of_samples, skip_case):
                     corners = [(fire_source_location_x[index],fire_source_location_y[index]),

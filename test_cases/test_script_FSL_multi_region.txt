@@ -1,0 +1,31 @@
+
+# basic information
+&MAIN PROJECT_NAME='test_script_FSL_multi_region', NUMBER_OF_CASES=20, SEEDS=1/
+&PFSL FSL_ID='fire A','fire B'/
+&PPSD PSD_ID='A_X','A_Y','A_Z'/
+
+===========================================================
+============ FIRE SOURCE LOCATION (SEVERAL REGIONS) =======
+# FD-Gen code
+# 'fire A' may start in any of three rooms (6 XB values per room); the third room is on the upper floor.
+# Rooms are picked in proportion to their floor area. With several regions, the X/Y/Z generators sample
+# a fraction (0-1) of the chosen room: CONSTANT=0 puts the burner on that room's floor.
+&IFSL PRE_PARM_INFO_ID='PRE_A', XB=0.0,8.7,22.1,26.3,0,4,
+                                   10.0,14.0,22.1,26.3,0,4,
+                                   0.0,8.7,22.1,26.3,4,8, FIRE_BURNER_SIZE=2.0,1.0,0.2, MESH_SIZE=0.1,0.1,0.1/
+&MRND GENERATOR_ID='A_X', PRE_PARM_INFO_ID='PRE_A_X', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='A_Y', PRE_PARM_INFO_ID='PRE_A_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='A_Z', PRE_PARM_INFO_ID='PRE_A_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire A', PRE_PARM_INFO_ID='PRE_A', GENERATOR_ID='A_X','A_Y','A_Z'/
+
+# 'fire B' uses user-defined room weights and a normal distribution centred in the room (MEAN=0.5).
+&IFSL PRE_PARM_INFO_ID='PRE_B', XB=0.0,5.0,0.0,5.0,0,4, 6.0,16.0,0.0,5.0,0,4, FIRE_BURNER_SIZE=1.0,1.0,0.2, REGION_WEIGHTS=0.8,0.2/
+&MRND GENERATOR_ID='B_X', PRE_PARM_INFO_ID='PRE_B_X', DISTRIBUTION_TYPE='NORMAL', MEAN=0.5, STDEV=0.2/
+&MRND GENERATOR_ID='B_Y', PRE_PARM_INFO_ID='PRE_B_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='B_Z', PRE_PARM_INFO_ID='PRE_B_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire B', PRE_PARM_INFO_ID='PRE_B', GENERATOR_ID='B_X','B_Y','B_Z'/
+===========================================================
+# FDS code
+&OBST ID='fire A', XB=0.7,2.7,22.1,23.1,0.0,0.2, SURF_IDS='CURVE','INERT','INERT'/
+&OBST ID='fire B', XB=1.0,2.0,1.0,2.0,0.0,0.2, SURF_IDS='CURVE','INERT','INERT'/
+===========================================================

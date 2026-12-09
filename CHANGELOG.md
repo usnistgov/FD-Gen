@@ -2,6 +2,26 @@
 
 All notable changes to FD-Gen are listed here.
 
+## [1.2.0] - 2026-12-09
+
+### Changes that may affect existing projects
+
+- **Burner positions can differ from v1.1.0.** If, in v1.1.0, a random burner overlapped another random burner or an obstruction in some cases, v1.2.0 places it elsewhere in those cases (see *Fire burners no longer overlap* and *Fire burners avoid obstructions* below). Inputs whose burners never overlapped anything give the same output as before. To reproduce a v1.1.0 dataset exactly, use v1.1.0.
+- **`hrr_curves.csv` values change when `FIRE_BURNER_AREA` is not 1.** The column now holds the total HRR (kW), not HRRPUA (kW/m²).
+- **Three bundled examples now burn the sampled HRR.** `example_NIST_Smoke_Alarms_SDC02`, `example_Single_Story_Gas_1` and `example_CSTB_Tunnel_Test_2` give FDS fires 2 to 2.8 times larger than in v1.1.0 (see *Fixed* below).
+
+### Added
+
+- **Fire source in one of several regions.** `&IFSL` now accepts several regions in `XB`, 6 values per region, for example `XB=0,8.7,22.1,26.3,0,4, 10,14,22.1,26.3,0,4`. For each case FD-Gen picks one region and places the burner inside it. Regions are picked in proportion to their floor area; set `REGION_WEIGHTS=0.8,0.2` (one value per region) to choose the odds yourself. With several regions, the X/Y/Z `&MRND` lines sample a fraction from 0 to 1 of the chosen region instead of a coordinate: `UNIFORM` covers the whole region, `CONSTANT=0` puts the burner on the region's floor, and `NORMAL` with `MEAN=0.5` centres it. The parameter spreadsheet gets a `<FSL> REGION` column with the region number (1, 2, ...) used in each case, and the location plot outlines each region. Inputs with a single region work exactly as before. See `test_cases/test_script_FSL_multi_region.txt`.
+- **Fire burners no longer overlap.** When a script has several fire sources (several `&GFSL` lines), FD-Gen now makes sure their burners never overlap in the same case. If a fire lands on top of an earlier fire, its sampled positions are re-assigned among the cases. Each fire keeps exactly the positions sampled for it, so its distribution does not change; only which case gets which position changes. Burners that only touch are allowed, and fires on different floors never conflict. A position that fits no case at all is drawn again (see the next entry). See `test_cases/test_script_FSL_no_overlap.txt`.
+- **Fire burners avoid obstructions.** A randomly placed burner no longer overlaps the obstructions in the FDS code: furniture, walls, fixed burners and any other `&OBST` line that FD-Gen does not move. A position that lands on one is drawn again from the same distribution (and region weights), and the seed used is saved with the fire's seeds. Random obstructions (`&GRXB`) change from case to case, so a burner that lands on one is moved to another case where it fits; a position that fits no case is drawn again. Burners may touch an obstruction, for example stand against a wall or on a table top, but not overlap it. `&OBST` lines with `MULT_ID` or without a 6-value `XB` are not checked, and FD-Gen says how many it skipped. Inputs whose burners never touched an obstruction give the same output as before. A fire with `PRODUCT=True` or a `USER_DEFINE` generator cannot be drawn again, so FD-Gen stops with a message instead. See `test_cases/test_script_FSL_obstacles.txt`.
+- **HRR curve linked to its fire burner.** FDS gives a burner a total HRR of HRRPUA × the area of its top face. FD-Gen turns the sampled max HRR (kW) into HRRPUA by dividing by `FIRE_BURNER_AREA`, which defaults to 1 m², so a burner of another size got a different total HRR than was sampled unless `FIRE_BURNER_AREA` was set by hand. Add `FSL_ID='fire A'` to `&GHRC` and FD-Gen uses the length × width of that fire's `FIRE_BURNER_SIZE` instead. If `FIRE_BURNER_AREA` is also given and differs, FD-Gen stops with a message. Inputs without `FSL_ID` work as before. A burner that is fixed in the FDS code (no `&IFSL`/`&GFSL`) cannot use `FSL_ID`: set `FIRE_BURNER_AREA` to its top area by hand, for example `FIRE_BURNER_AREA=0.36` for a 0.6 × 0.6 burner. Note that FDS snaps obstructions to the mesh, so keep the burner size a multiple of the cell size. See `test_cases/test_script_HRC_burner_area.txt`.
+
+### Fixed
+
+- **`hrr_curves.csv` with a burner area other than 1 m².** The `HRR (kW)` column held HRRPUA (kW/m²) instead of the total HRR. It now holds the total HRR, the same values as the HRR plot. Projects that keep the default `FIRE_BURNER_AREA=1` are not affected.
+- **Burner area in three examples.** `example_NIST_Smoke_Alarms_SDC02`, `example_Single_Story_Gas_1` and `example_CSTB_Tunnel_Test_2` used the default 1 m² area for burners of 0.36, 0.36 and 0.5 m², so FDS burned only 36–50% of the sampled HRR. Their `&GHRC` lines now take the area from the burner with `FSL_ID`.
+
 ## [1.1.0] - 2026-10-23
 
 ### Changes that may affect existing projects

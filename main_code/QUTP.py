@@ -222,6 +222,9 @@ def PRINT_PARAMETER_SPREADSHEET(number_of_case, PARAMETERS_OUTPUT, parameter_fil
                 coordinate_FSL=[coordinate_x_0,coordinate_x_1,coordinate_y_0,coordinate_y_1,coordinate_z_0,coordinate_z_1]
                 FSL_data.append(coordinate_FSL)
             spreadsheet_data.update({name:FSL_data})
+            # region chosen in each case (numbered from 1 in XB order) for a multi-region fire
+            if len(data_dic.REGION_WEIGHTS) > 1:
+                spreadsheet_data.update({'<FSL> REGION -   ' + data_dic.ID: [int(region)+1 for region in data_dic.REGION_SAMPLES[:number_of_case]]})
     
     # VTP spreadsheet
     if parameter_outputs['VTP'] != []:
@@ -361,7 +364,8 @@ def PRINT_HRR_CURVES_CSV(number_of_case, PARAMETERS_OUTPUT, parameter_file_path,
         writer.writerow(['HRC_ID', 'Case', 'Time (s)', 'HRR (kW)'])
         for data_dic in parameter_outputs['HRC']:
             for case_num in range(number_of_case):
-                for time, hrr in zip(data_dic.TIME_SLICE_SAMPLES[case_num], data_dic.HRR_SAMPLES[case_num]):
+                # HRR_SAMPLES are per unit area (HRRPUA); the CSV gives the total HRR of the burner
+                for time, hrr in zip(data_dic.TIME_SLICE_SAMPLES[case_num], data_dic.HRR_SAMPLES[case_num]*data_dic.FIRE_BURNER_AREA):
                     writer.writerow([data_dic.ID, case_num, PS.format_value(time), PS.format_value(hrr)])
     
     return

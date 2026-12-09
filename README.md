@@ -1,12 +1,12 @@
-# Fire Data Generator (FD-Gen)  v1.1.0
+# Fire Data Generator (FD-Gen)  v1.2.0
 
-**Release Name**: FD-Gen v1.1.0
+**Release Name**: FD-Gen v1.2.0
 
-**Release Date**: [Oct 23, 2026]
+**Release Date**: [Dec 9, 2026]
 
-**Version**: 1.1.0
+**Version**: 1.2.0
 
-See [CHANGELOG.md](CHANGELOG.md) for what changed since v1.0.0.
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ---
 
@@ -28,6 +28,15 @@ The package consists of the following files:
 [**Test case for fire source location (FSL)**](/test_cases/test_script_FSL.txt)
 (see documentation Section 3.3)
 
+[**Test case for a fire source placed in one of several regions (FSL)**](/test_cases/test_script_FSL_multi_region.txt)
+(`&IFSL` with 6 `XB` values per region; see [CHANGELOG](CHANGELOG.md))
+
+[**Test case for several fire sources that must not overlap (FSL)**](/test_cases/test_script_FSL_no_overlap.txt)
+(burners of different fires never overlap in the same case; see [CHANGELOG](CHANGELOG.md))
+
+[**Test case for fire sources that avoid obstructions (FSL)**](/test_cases/test_script_FSL_obstacles.txt)
+(burners stay clear of fixed obstructions, fixed burners and random obstructions; see [CHANGELOG](CHANGELOG.md))
+
 [**Test case for vent position (VTP)**](/test_cases/test_script_VTP.txt)
 (see documentation Section 3.4)
 
@@ -42,6 +51,9 @@ The package consists of the following files:
 
 [**Test case for HRR curve (HRC)**](/test_cases/test_script_HRC.txt)
 (see documentation Section 3.8)
+
+[**Test case for HRR curves that take their burner area from the fire (HRC)**](/test_cases/test_script_HRC_burner_area.txt)
+(`&GHRC` with `FSL_ID`, so the total HRR in FDS matches the sampled max HRR; see [CHANGELOG](CHANGELOG.md))
 
 [**FD-Gen input file for a commercial building fire case**](/example/example_commercial.fds)
 (see documentation Section 5.1)

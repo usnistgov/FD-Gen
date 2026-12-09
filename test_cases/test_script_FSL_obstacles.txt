@@ -1,0 +1,46 @@
+# basic information
+&MAIN PROJECT_NAME='test_script_FSL_obstacles', NUMBER_OF_CASES=20, SEEDS=1/
+&PFSL FSL_ID='fire A','fire B'/
+
+===========================================================
+============ FIRE SOURCES AND OBSTRUCTIONS ================
+# FD-Gen code
+# Two fires are placed at random in a room that also holds obstructions. Their burners never overlap:
+# - fixed obstructions: every obstruction line in the FDS code below that FD-Gen does not move (the table,
+#   the partition wall and the fixed burner 'fire C'). A burner position that lands on one is drawn again
+#   from the same distribution.
+# - random obstructions (&IRXB/&GRXB): the cabinet changes size in every case, so a burner position that
+#   lands on it is moved to another case where it fits.
+# - other fire sources: as in test_script_FSL_no_overlap.txt.
+# Burners may touch an obstruction (for example stand against the partition wall), but not overlap it.
+&IFSL PRE_PARM_INFO_ID='PRE_A', XB=0.0,8.0,0.0,5.0,0,3, FIRE_BURNER_SIZE=1.0,1.0,0.2, MESH_SIZE=0.1,0.1,0.1/
+&MRND GENERATOR_ID='A_X', PRE_PARM_INFO_ID='PRE_A_X', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='A_Y', PRE_PARM_INFO_ID='PRE_A_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='A_Z', PRE_PARM_INFO_ID='PRE_A_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire A', PRE_PARM_INFO_ID='PRE_A', GENERATOR_ID='A_X','A_Y','A_Z'/
+
+&IFSL PRE_PARM_INFO_ID='PRE_B', XB=0.0,8.0,0.0,5.0,0,3, FIRE_BURNER_SIZE=0.8,0.8,0.2, MESH_SIZE=0.1,0.1,0.1/
+&MRND GENERATOR_ID='B_X', PRE_PARM_INFO_ID='PRE_B_X', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='B_Y', PRE_PARM_INFO_ID='PRE_B_Y', DISTRIBUTION_TYPE='UNIFORM'/
+&MRND GENERATOR_ID='B_Z', PRE_PARM_INFO_ID='PRE_B_Z', DISTRIBUTION_TYPE='CONSTANT', CONSTANT=0/
+&GFSL ID='fire B', PRE_PARM_INFO_ID='PRE_B', GENERATOR_ID='B_X','B_Y','B_Z'/
+
+# random cabinet in the corner at x=6, y=0: 1-2 m long, 0.5-1.5 m deep, 1-2 m high
+&IRXB PRE_PARM_INFO_ID='cabinet', NAMELIST='OBST', INITIAL_POINT=6,0,0, LENGTH_RANGE=1,2, WIDTH_RANGE=0.5,1.5, HEIGHT_RANGE=1,2/
+&MRND GENERATOR_ID='CAB_L', PRE_PARM_INFO_ID='cabinet_L', DISTRIBUTION_TYPE='UNIFORM', VALUE_TYPE='APPROX', APPROX_VALUE=0.1/
+&MRND GENERATOR_ID='CAB_W', PRE_PARM_INFO_ID='cabinet_W', DISTRIBUTION_TYPE='UNIFORM', VALUE_TYPE='APPROX', APPROX_VALUE=0.1/
+&MRND GENERATOR_ID='CAB_H', PRE_PARM_INFO_ID='cabinet_H', DISTRIBUTION_TYPE='UNIFORM', VALUE_TYPE='APPROX', APPROX_VALUE=0.1/
+&GRXB ID='cabinet', PRE_PARM_INFO_ID='cabinet', GENERATOR_ID='CAB_L','CAB_W','CAB_H'/
+===========================================================
+# FDS code
+&SURF ID='FIRE', HRRPUA=500, COLOR='RED'/
+&OBST ID='fire A', XB=0.0,1.0,0.0,1.0,0.0,0.2, SURF_IDS='FIRE','INERT','INERT'/
+&OBST ID='fire B', XB=2.0,2.8,0.0,0.8,0.0,0.2, SURF_IDS='FIRE','INERT','INERT'/
+# fixed burner: not moved by FD-Gen, so it is an obstacle for fire A and fire B
+&OBST ID='fire C', XB=7.0,7.6,4.0,4.6,0.0,0.2, SURF_IDS='FIRE','INERT','INERT'/
+# fixed furniture and a partition wall
+&OBST ID='table', XB=3.0,5.0,2.0,3.0,0.0,0.75, SURF_ID='INERT'/
+&OBST ID='partition', XB=0.0,3.0,3.9,4.0,0.0,3.0, SURF_ID='INERT'/
+# random obstruction: its size is set by &GRXB ID='cabinet' in every case
+&OBST ID='cabinet', XB=6.0,7.0,0.0,1.0,0.0,1.0, SURF_ID='INERT'/
+===========================================================
