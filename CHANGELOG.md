@@ -2,7 +2,13 @@
 
 All notable changes to FD-Gen are listed here.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-09
+
+### Changes that may affect existing projects
+
+- **Burner positions can differ from v1.1.0.** If, in v1.1.0, a random burner overlapped another random burner or an obstruction in some cases, v1.2.0 places it elsewhere in those cases (see *Fire burners no longer overlap* and *Fire burners avoid obstructions* below). Inputs whose burners never overlapped anything give the same output as before. To reproduce a v1.1.0 dataset exactly, use v1.1.0.
+- **`hrr_curves.csv` values change when `FIRE_BURNER_AREA` is not 1.** The column now holds the total HRR (kW), not HRRPUA (kW/m²).
+- **Three bundled examples now burn the sampled HRR.** `example_NIST_Smoke_Alarms_SDC02`, `example_Single_Story_Gas_1` and `example_CSTB_Tunnel_Test_2` give FDS fires 2 to 2.8 times larger than in v1.1.0 (see *Fixed* below).
 
 ### Added
 
