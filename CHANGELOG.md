@@ -14,6 +14,7 @@ All notable changes to FD-Gen are listed here.
 ### Fixed
 
 - **`hrr_curves.csv` with a burner area other than 1 m².** The `HRR (kW)` column held HRRPUA (kW/m²) instead of the total HRR. It now holds the total HRR, the same values as the HRR plot. Projects that keep the default `FIRE_BURNER_AREA=1` are not affected.
+- **Burner area in three examples.** `example_NIST_Smoke_Alarms_SDC02`, `example_Single_Story_Gas_1` and `example_CSTB_Tunnel_Test_2` used the default 1 m² area for burners of 0.36, 0.36 and 0.5 m², so FDS burned only 36–50% of the sampled HRR. Their `&GHRC` lines now take the area from the burner with `FSL_ID`.
 
 ## [1.1.0] - 2026-10-23
 
